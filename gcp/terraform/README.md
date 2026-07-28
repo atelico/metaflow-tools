@@ -228,19 +228,36 @@ Here a few steps to get started with the suggested image:
 2. Build docker image:
 	```
 	$ cd ../docker/
-	$ docker build -t huggingface-pytorch-training-cu121.2-3.transformers.4-42.ubuntu2204.py310-metaflow .
+	$ docker build --platform linux/amd64 -t huggingface-pytorch-training-cu129.2-9.transformers.5-40.ubuntu2404.py312-metaflow .
 	```
+
+	`--platform linux/amd64` is required. The GKE GPU pools are amd64, and on an
+	Apple Silicon machine docker would otherwise build an arm64 image that cannot
+	be scheduled. The build is network-bound rather than CPU-bound — `flash-attn`
+	is installed from a prebuilt wheel rather than compiled — so the Rosetta
+	penalty on an Apple Silicon host is not significant here.
 3. Tag image for Artifact Registry:
 
 	```
-	$ docker tag huggingface-pytorch-training-cu121.2-3.transformers.4-42.ubuntu2204.py310-metaflow <METAFLOW_DEFAULT_DOCKER_REGISTRY>/huggingface-pytorch-training-cu121.2-3.transformers.4-42.ubuntu2204.py310-metaflow:latest
+	$ docker tag huggingface-pytorch-training-cu129.2-9.transformers.5-40.ubuntu2404.py312-metaflow <METAFLOW_DEFAULT_DOCKER_REGISTRY>/huggingface-pytorch-training-cu129.2-9.transformers.5-40.ubuntu2404.py312-metaflow:latest
 	```
 4. Push image to registry (this may take awhile):
 	```
-	$ docker push <METAFLOW_DEFAULT_DOCKER_REGISTRY>/huggingface-pytorch-training-cu121.2-3.transformers.4-42.ubuntu2204.py310-metaflow:latest
+	$ docker push <METAFLOW_DEFAULT_DOCKER_REGISTRY>/huggingface-pytorch-training-cu129.2-9.transformers.5-40.ubuntu2404.py312-metaflow:latest
 	```
 
 NB: `METAFLOW_DEFAULT_DOCKER_REGISTRY` can be obtained from `~/.metaflowconfg/confg.json`
+
+NB: The image name encodes what is inside it, so it must be updated whenever the
+corresponding `ARG` changes in `/gcp/docker/Dockerfile`:
+
+| Segment | Meaning | Source |
+| --- | --- | --- |
+| `cu129` | CUDA 12.9 | `FROM nvidia/cuda:...` / `ARG CUDA` |
+| `2-9` | PyTorch 2.9 | `ARG PYTORCH` |
+| `transformers.5-40` | Transformers 5.4.0 | `ARG TRANSFORMERS` |
+| `ubuntu2404` | Ubuntu 24.04 | `FROM nvidia/cuda:...` |
+| `py312` | Python 3.12 | Ubuntu 24.04 system `python3` |
 
 
 
