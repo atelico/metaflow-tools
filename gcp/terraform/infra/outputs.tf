@@ -4,7 +4,7 @@ output metaflow_workload_identity_gsa_id {
 
 output metaflow_kubernetes_gpu_tolerations {
   value = jsonencode([
-    for taint in google_container_node_pool.gpu_pool.node_config[0].taint : {
+    for taint in google_container_node_pool.l4_gpu_pools["1"].node_config[0].taint : {
       key      = taint.key
       operator = "Equal"
       value    = taint.value

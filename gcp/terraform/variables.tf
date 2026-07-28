@@ -10,14 +10,19 @@ locals {
   database_server_name_prefix = "psql-metaflow-${terraform.workspace}"
   database_server_name        = "${local.database_server_name_prefix}-${random_id.database_server_name_suffix.hex}"
   kubernetes_cluster_name     = "gke-metaflow-${terraform.workspace}"
-  region                      = "us-west1"
-  zone                        = "us-west1-a"
-  
-  gke_region                  = "us-west1"
-  gke_zone                    = "us-west1-a"
+  region                      = "us-central1"
+  zone                        = "us-central1-b"
+
+  gke_region                  = "us-central1"
+  gke_zone                    = "us-central1-b"
   gpu_type                    = "nvidia-l4"
   gpu_machine_type            = "g2-standard-12"
   gpu_driver_version          = "LATEST"
+
+  a100_gpu_type               = "nvidia-tesla-a100"
+  a100_machine_type           = "a2-highgpu-1g"
+
+  g4_gpu_type                 = "nvidia-rtx-pro-6000"
 
   storage_bucket_name           = "storage-${var.org_prefix}-${var.project}-metaflow-${terraform.workspace}"
   artifact_repo_name            = "artifact-${var.org_prefix}-${var.project}-metaflow-${terraform.workspace}"

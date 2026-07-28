@@ -106,6 +106,9 @@ module "infra" {
   gpu_type                            = local.gpu_type
   gpu_machine_type                    = local.gpu_machine_type
   gpu_driver_version                  = local.gpu_driver_version
+  a100_gpu_type                       = local.a100_gpu_type
+  a100_machine_type                   = local.a100_machine_type
+  g4_gpu_type                         = local.g4_gpu_type
   project                             = var.project
   database_server_name                = local.database_server_name
   kubernetes_cluster_name             = local.kubernetes_cluster_name
