@@ -143,3 +143,11 @@ RUN pip install --upgrade --no-cache-dir \
 
 # Symlink python3 → python for Metaflow
 RUN ln -s $(which python3) /usr/bin/python
+
+# GKE injects the host driver (libcuda.so, libnvidia-ml.so, nvidia-smi) into
+# /usr/local/nvidia at container start. The ubuntu22.04 CUDA base images put
+# that on LD_LIBRARY_PATH and PATH; the 12.9 ubuntu24.04 base does not, so
+# without this torch cannot load the driver and silently falls back to CPU.
+# Keep these last — they are config-only and do not invalidate earlier layers.
+ENV LD_LIBRARY_PATH=/usr/local/nvidia/lib:/usr/local/nvidia/lib64:${LD_LIBRARY_PATH}
+ENV PATH=/usr/local/nvidia/bin:${PATH}
