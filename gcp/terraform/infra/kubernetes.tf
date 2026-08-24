@@ -55,22 +55,27 @@ resource "google_container_cluster" "metaflow_kubernetes" {
     resource_limits {
       resource_type = "cpu"
       minimum = 0
-      maximum = 200
+      maximum = 2000
     }
     resource_limits {
       resource_type = "memory"
       minimum = 0
-      maximum = 400
+      maximum = 10000
     }
     resource_limits {
       resource_type = "nvidia-l4"
       minimum = 0
-      maximum = 5
+      maximum = 40
     }
     resource_limits {
       resource_type = "nvidia-rtx-pro-6000"
       minimum = 0
-      maximum = 5
+      maximum = 32
+    }
+    resource_limits {
+      resource_type = "nvidia-tesla-a100"
+      minimum = 0
+      maximum = 48
     }
   }
   network = google_compute_network.metaflow_compute_network.name
@@ -200,6 +205,7 @@ locals {
   g4_pools = {
     "1" = { machine_type = "g4-standard-48", gpu_count = 1 }
     "2" = { machine_type = "g4-standard-96", gpu_count = 2 }
+    "4" = { machine_type = "g4-standard-192", gpu_count = 4 }
   }
 }
 
