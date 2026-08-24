@@ -128,6 +128,13 @@ RUN pip install --upgrade --no-cache-dir \
     google-cloud-pubsub \
     google-cloud-logging
 
+# boto3 releases near-daily, so this pin will go stale faster than the rest of
+# the file. It is pinned anyway for reproducibility; bump it deliberately.
+ARG BOTO3="1.43.78"
+
+# Install AWS Dependencies. boto3 pulls botocore, jmespath and s3transfer.
+RUN pip install --upgrade --no-cache-dir boto3==${BOTO3}
+
 ARG LLGUIDANCE="1.7.6"
 
 # Install LLGuidance
