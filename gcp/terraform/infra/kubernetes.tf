@@ -55,12 +55,27 @@ resource "google_container_cluster" "metaflow_kubernetes" {
     resource_limits {
       resource_type = "cpu"
       minimum = 0
-      maximum = 200
+      maximum = 2000
     }
     resource_limits {
       resource_type = "memory"
       minimum = 0
-      maximum = 400
+      maximum = 10000
+    }
+    resource_limits {
+      resource_type = "nvidia-l4"
+      minimum = 0
+      maximum = 40
+    }
+    resource_limits {
+      resource_type = "nvidia-rtx-pro-6000"
+      minimum = 0
+      maximum = 32
+    }
+    resource_limits {
+      resource_type = "nvidia-tesla-a100"
+      minimum = 0
+      maximum = 48
     }
   }
   network = google_compute_network.metaflow_compute_network.name
@@ -70,12 +85,22 @@ resource "google_container_cluster" "metaflow_kubernetes" {
   ip_allocation_policy {}
 }
 
-resource "google_container_node_pool" "gpu_pool" {
+
+locals {
+  l4_pools = {
+    "1" = { machine_type = "g2-standard-12", gpu_count = 1 }
+    "4" = { machine_type = "g2-standard-48", gpu_count = 4 }
+    "8" = { machine_type = "g2-standard-96", gpu_count = 8 }
+  }
+}
+
+resource "google_container_node_pool" "l4_gpu_pools" {
+  for_each   = local.l4_pools
   provider   = google-beta
-  name       = "gpu-pool"
+  name       = "l4-${each.key}gpu-pool"
   location   = var.gke_zone
   cluster    = google_container_cluster.metaflow_kubernetes.name
-  initial_node_count = 1
+  initial_node_count = 0
 
   lifecycle {
     ignore_changes = [
@@ -87,7 +112,7 @@ resource "google_container_node_pool" "gpu_pool" {
 
   autoscaling {
     total_min_node_count = 0
-    total_max_node_count = 5
+    total_max_node_count = 3
   }
 
   management {
@@ -108,11 +133,127 @@ resource "google_container_node_pool" "gpu_pool" {
     }
     guest_accelerator {
       type  = var.gpu_type
-      count = 1
+      count = each.value.gpu_count
     }
     image_type   = "COS_CONTAINERD"
-    machine_type = var.gpu_machine_type 
+    machine_type = each.value.machine_type
     disk_size_gb = 100
     disk_type    = "pd-standard"
+    spot         = true
+  }
+}
+
+locals {
+  a100_pools = {
+    "1" = { machine_type = "a2-highgpu-1g", gpu_count = 1 }
+    "2" = { machine_type = "a2-highgpu-2g", gpu_count = 2 }
+    "4" = { machine_type = "a2-highgpu-4g", gpu_count = 4 }
+    "8" = { machine_type = "a2-highgpu-8g", gpu_count = 8 }
+  }
+}
+
+resource "google_container_node_pool" "a100_gpu_pools" {
+  for_each   = local.a100_pools
+  provider   = google-beta
+  name       = "a100-${each.key}gpu-pool"
+  location   = var.gke_zone
+  cluster    = google_container_cluster.metaflow_kubernetes.name
+  initial_node_count = 0
+
+  lifecycle {
+    ignore_changes = [
+      autoscaling[0].location_policy,
+      node_config[0].kubelet_config,
+      node_config[0].resource_labels
+    ]
+  }
+
+  autoscaling {
+    total_min_node_count = 0
+    total_max_node_count = 3
+  }
+
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
+
+  node_config {
+    service_account = google_service_account.metaflow_kubernetes_control_plane_service_account.email
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform"
+    ]
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+    metadata = {
+      disable-legacy-endpoints = "true"
+    }
+    guest_accelerator {
+      type  = var.a100_gpu_type
+      count = each.value.gpu_count
+    }
+    image_type   = "COS_CONTAINERD"
+    machine_type = each.value.machine_type
+    disk_size_gb = 200
+    disk_type    = "pd-ssd"
+    spot         = true
+  }
+}
+
+locals {
+  g4_pools = {
+    "1" = { machine_type = "g4-standard-48", gpu_count = 1 }
+    "2" = { machine_type = "g4-standard-96", gpu_count = 2 }
+    "4" = { machine_type = "g4-standard-192", gpu_count = 4 }
+  }
+}
+
+resource "google_container_node_pool" "g4_gpu_pools" {
+  for_each   = local.g4_pools
+  provider   = google-beta
+  name       = "g4-${each.key}gpu-pool"
+  location   = var.gke_zone
+  cluster    = google_container_cluster.metaflow_kubernetes.name
+  initial_node_count = 0
+
+  lifecycle {
+    ignore_changes = [
+      autoscaling[0].location_policy,
+      node_config[0].kubelet_config,
+      node_config[0].resource_labels
+    ]
+  }
+
+  autoscaling {
+    total_min_node_count = 0
+    total_max_node_count = 3
+  }
+
+  management {
+    auto_repair  = true
+    auto_upgrade = true
+  }
+
+  node_config {
+    service_account = google_service_account.metaflow_kubernetes_control_plane_service_account.email
+    oauth_scopes = [
+      "https://www.googleapis.com/auth/cloud-platform"
+    ]
+    workload_metadata_config {
+      mode = "GKE_METADATA"
+    }
+    metadata = {
+      disable-legacy-endpoints = "true"
+    }
+    guest_accelerator {
+      type  = var.g4_gpu_type
+      count = each.value.gpu_count
+    }
+    image_type   = "COS_CONTAINERD"
+    machine_type = each.value.machine_type
+    disk_size_gb = 200
+    disk_type    = "hyperdisk-balanced"
+    spot         = true
   }
 }

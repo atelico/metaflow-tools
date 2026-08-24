@@ -26,6 +26,18 @@ variable "gpu_driver_version" {
   type = string
 }
 
+variable "a100_gpu_type" {
+  type = string
+}
+
+variable "a100_machine_type" {
+  type = string
+}
+
+variable "g4_gpu_type" {
+  type = string
+}
+
 variable "project" {
   type = string
 }
